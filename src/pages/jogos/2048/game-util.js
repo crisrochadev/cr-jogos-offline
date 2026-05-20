@@ -1,3 +1,5 @@
+export const QTD_ROW = 9;
+export const QTD_COL = 5;
 const MAX_NUMBERS = 50;
 const INITIAL_NUMBER = 1;
 const COLORS_MAP = [
@@ -84,11 +86,11 @@ function roundVal(min, max) {
 function mountInitialValues() {
   const board = [];
 
-  for (let r = 0; r < 9; r++) {
+  for (let c = 0; c < QTD_COL; c++) {
     board.push([]);
-    for (let c = 0; c < 5; c++) {
+    for (let r = 0; r < QTD_ROW; r++) {
       const tile = roundVal(0, 5);
-      board[r].push({
+      board[c].push({
         id: `row-${r}-col-${c}`,
         ...tile,
       });
@@ -96,4 +98,12 @@ function mountInitialValues() {
   }
 
   return board;
+}
+
+export function generateTile(r, c) {
+  const tile = roundVal(0, 5);
+  return {
+    id: `row-${r}-col-${c}`,
+    ...tile,
+  };
 }

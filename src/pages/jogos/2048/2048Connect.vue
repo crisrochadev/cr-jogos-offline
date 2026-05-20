@@ -92,15 +92,13 @@
       </div>
       <div class="flex full-width items-center" style="height: 40px">
         <div
-          class=" text-weight-bolder text-center q-py-xs text-h4 text-pink-6" style="width:50%"
+          class="text-weight-bolder text-center q-py-xs text-h4 text-pink-6"
+          style="width: 50%"
         >
           {{ totalSum.value }}
           <!-- <div>888888</div> -->
         </div>
-        <div
-          class="flex justify-between q-mt-sm"
-          style="gap: 10px; width:50%"
-        >
+        <div class="flex justify-between q-mt-sm" style="gap: 10px; width: 50%">
           <div
             class="text-weight-bolder text-center text-orange-8"
             style="height: 15px; font-size: 18px"
@@ -136,13 +134,12 @@
         </div>
       </div>
       <div
-        style="
+        :style="`
           height: calc(100vh - 300px) px;
-          grid-template-rows: repeat(9, 1fr);
           display: grid;
-          grid-template-rows: repeat(9, 1fr);
-          grid-template-columns: 1fr;
-        "
+          grid-template-columns: repeat(${QTD_COL}, 1fr);
+          gap:10px
+        `"
         @pointerdown="startTouch"
         @pointermove="moveTouch"
         @pointerup="endTouch"
@@ -162,15 +159,12 @@
         >
           +{{ total && total.value }}
         </div>
+
         <div
           v-for="row in board"
           :key="row"
-          style="
-            display: grid;
-            grid-template-columns: repeat(5, 1fr);
-            gap: 10px;
-          "
-          class="justify-center full-width"
+          style=""
+          class="column items-center full-width justify-end"
         >
           <div
             v-for="col in row.filter(Boolean)"
@@ -182,6 +176,7 @@
               borderStyle: 'solid',
               borderWidth: '5px',
               borderColor: active(col) ? 'white' : 'transparent',
+              margin: '6px 0',
             }"
           >
             {{ col.value }}
@@ -223,11 +218,14 @@ import { computed, ref } from "vue";
 import {
   INITIALS_VALUES,
   POSSIBLE_NUMBERS,
+  QTD_ROW,
+  QTD_COL,
   removeReference,
+  generateTile,
 } from "./game-util";
 import { useStorage } from "@vueuse/core";
 
-const board = useStorage('board', INITIALS_VALUES);
+const board = ref(INITIALS_VALUES);
 let isMove = false;
 const tileMoved = ref(null);
 const positionScore = ref({});
@@ -257,9 +255,8 @@ const winRate = computed(() => {
   return parseFloat(rate.toFixed(2));
 });
 
-const totalSum = useStorage('totalSum', { value: 0 });
+const totalSum = ref({ value: 0 });
 function startTouch(e) {
-  // console.log("start");
   isMove = true;
   const element = document.elementFromPoint(e.clientX, e.clientY);
 
@@ -269,13 +266,18 @@ function startTouch(e) {
   selectedesToSum.value.push(removeReference(tile));
   old.value = removeReference(tile);
 }
-
+function getTileOldTile() {
+  const lastTile = selectedesToSum.value[selectedesToSum.value.length - 2];
+  if (lastTile) {
+    return getTile(lastTile.id);
+  }
+  return { row: null, col: null, tile: null };
+}
 function getTile(id) {
   let row = null;
   let col = null;
   let tile = null;
   board.value.filter((line, r) => {
-    // console.log(line);
     let index = line.findIndex((c) => c && c.id === id);
     if (index >= 0 && col === null) {
       row = r;
@@ -290,16 +292,16 @@ function getNeighbors(row, col) {
   const neigh = {};
 
   const positions = [
-    { r: -1, c: 0, position: "top" },
-    { r: -1, c: -1, position: "top-left" },
-    { r: -1, c: 1, position: "top-right" },
+    { r: -1, c: 0, position: "left" },
+    { r: -1, c: -1, position: "left-top" },
+    { r: -1, c: 1, position: "left-bottom" },
 
-    { r: 0, c: -1, position: "left" },
-    { r: 0, c: 1, position: "right" },
+    { r: 0, c: -1, position: "top" },
+    { r: 0, c: 1, position: "bottom" },
 
-    { r: 1, c: 0, position: "bottom" },
-    { r: 1, c: -1, position: "bottom-left" },
-    { r: 1, c: 1, position: "bottom-right" },
+    { r: 1, c: 0, position: "right" },
+    { r: 1, c: -1, position: "right-top" },
+    { r: 1, c: 1, position: "right-bottom" },
   ];
 
   for (const item of positions) {
@@ -320,68 +322,47 @@ function getNextNumber(val) {
   return POSSIBLE_NUMBERS.find((pn) => pn.value > val);
 }
 
-function checkNeighborsValues() {
-  let isValid = false;
+function checkIsValidSelected(tile) {
+  if (!tile) return false;
 
-  if (old.value) {
-    const { row, col, tile } = getTile(old.value.id);
-    let neighbors = getNeighbors(row, col);
-
-    // //Verifica se é visinho
-    const currentTile = neighbors[current.value.id]?.tile ?? null;
-    if (currentTile) {
-      console.log(getNextNumber(old.value.value));
-      const allEquals = selectedesToSum.value.every(
-        (s) => s.value === old.value.value,
-      );
-      const isEqualTile = currentTile.value === old.value.value;
-      const isEqualNext =
-        currentTile.value === getNextNumber(old.value.value)?.value;
-      const currentIndex = selectedesToSum.value.findIndex(
-        (s) => s.id === currentTile.id,
-      );
-
-      const haveMoreOne = selectedesToSum.value.length > 1;
-
-      const oldIndex = selectedesToSum.value.findIndex(
-        (s) => s.id === old.value.id,
-      );
-      const penultimate =
-        oldIndex >= 1 ? selectedesToSum.value[oldIndex - 1] : null;
-      const lastsIsEquals =
-        penultimate && penultimate.value === old.value.value;
-      // console.log("OLD INDEX : ", oldIndex)
-      // console.log("PENULTIMO : ", penultimate)
-      // console.log("OS ANTERIORES SAO IGUAIS : ", lastsIsEquals)
-      // console.log("valor tile => ", currentTile ? currentTile.value : null);
-      // console.log("valor Old => ", old.value ? old.value.value : null);
-      // console.log("São iguais => ", isEqualTile);
-      // console.log("É igual ao proximo => ", isEqualNext);
-      // console.log("Tem mais que um => ", haveMoreOne);
-
-      isValid =
-        isEqualTile ||
-        (currentTile &&
-          haveMoreOne &&
-          isEqualNext &&
-          lastsIsEquals &&
-          allEquals);
-    }
+  // primeiro tile sempre válido
+  if (selectedesToSum.value.length === 0) {
+    return true;
   }
-  return isValid;
+
+  // valor BASE da chain
+  const baseValue = selectedesToSum.value[0].value;
+
+  // precisa ser igual ao primeiro
+  const sameValue = tile.value === baseValue;
+
+  if (!sameValue) {
+    return false;
+  }
+
+  // último selecionado
+  const last = selectedesToSum.value[selectedesToSum.value.length - 1];
+
+  // evita repetir o mesmo
+ if (last.id === tile.id) {
+  return null;
 }
 
-function addOrRemoveToSum(isValid) {
-  console.log(isValid);
+  const { row, col } = getTile(last.id);
 
-  if (!current.value) return;
-  const index = selectedesToSum.value.findIndex(
-    (s) => s.id === current.value.id,
-  );
+  const neighbors = getNeighbors(row, col);
+
+  // precisa ser vizinho
+  return !!neighbors[tile.id];
+}
+
+function addOrRemove(isValid, tile) {
+  if (!tile) return;
+  const index = selectedesToSum.value.findIndex((s) => s.id === tile.id);
 
   // não existe -> adiciona
   if (index === -1 && isValid) {
-    selectedesToSum.value.push(current.value);
+    selectedesToSum.value.push(tile);
     changeLinesMerge();
     return;
   }
@@ -395,12 +376,7 @@ function addOrRemoveToSum(isValid) {
   if (index === penultimateIndex) {
     selectedesToSum.value.splice(lastIndex, 1);
 
-    removeMerge(current.value);
-
-    // atualiza old para o novo último
-    old.value = selectedesToSum.value[selectedesToSum.value.length - 1]
-      ? removeReference(selectedesToSum.value[selectedesToSum.value.length - 1])
-      : null;
+    removeMerge(tile);
 
     return;
   }
@@ -417,10 +393,13 @@ function removeMerge(c) {
   result.tile.mergeStyle = null;
 }
 function changeLinesMerge() {
-  if (selectedesToSum.value.length > 0 && old.value) {
-    const { row, col, tile } = getTile(old.value.id);
+  const curTile = selectedesToSum.value[selectedesToSum.value.length - 1];
+  const old = getTileOldTile();
+
+  if (selectedesToSum.value.length > 1 && curTile && old && old.tile) {
+    const { row, col, tile } = old;
     let neighbors = getNeighbors(row, col);
-    const currentTile = neighbors[current.value.id];
+    const currentTile = neighbors[curTile.id];
     tile["merged"] = true;
     if (currentTile && currentTile.position === "bottom") {
       tile["mergeStyle"] = {
@@ -454,7 +433,7 @@ function changeLinesMerge() {
         top: "calc(50% - 2.5px)",
       };
     }
-    if (currentTile && currentTile.position === "top-right") {
+    if (currentTile && currentTile.position === "right-top") {
       tile["mergeStyle"] = {
         width: "20px",
         height: "5px",
@@ -463,7 +442,7 @@ function changeLinesMerge() {
         transform: "rotate(-45deg)",
       };
     }
-    if (currentTile && currentTile.position === "top-left") {
+    if (currentTile && currentTile.position === "left-top") {
       tile["mergeStyle"] = {
         width: "20px",
         height: "5px",
@@ -472,7 +451,7 @@ function changeLinesMerge() {
         transform: "rotate(45deg)",
       };
     }
-    if (currentTile && currentTile.position === "bottom-left") {
+    if (currentTile && currentTile.position === "left-bottom") {
       tile["mergeStyle"] = {
         width: "20px",
         height: "5px",
@@ -481,7 +460,7 @@ function changeLinesMerge() {
         transform: "rotate(-45deg)",
       };
     }
-    if (currentTile && currentTile.position === "bottom-right") {
+    if (currentTile && currentTile.position === "right-bottom") {
       tile["mergeStyle"] = {
         width: "20px",
         height: "5px",
@@ -502,43 +481,63 @@ function sumValues() {
   // tenta encontrar exato
   let result = POSSIBLE_NUMBERS.find((pn) => pn.value === total);
 
-  // se não existir pega o próximo maior
+  // se não existir pega o anterior menor
   if (!result) {
-    result = POSSIBLE_NUMBERS.find((pn) => pn.value > total);
+    result = [...POSSIBLE_NUMBERS].reverse().find((pn) => pn.value <= total);
   }
 
   return result;
+}
+
+function addOnSelectedes(tile) {
+  const index = selectedes.value.findIndex((s) => s.id === tile.id);
+  if (index < 0) {
+    selectedes.value.push(tile);
+  } else {
+    const lastIndex = selectedes.value.length - 1;
+
+    const penultimateIndex = selectedes.value.length - 2;
+
+    if (index === penultimateIndex) {
+      selectedes.value.splice(lastIndex, 1);
+      return;
+    }
+  }
 }
 function moveTouch(e) {
   if (!isMove) return;
 
   const element = document.elementFromPoint(e.clientX, e.clientY);
 
-  if (!element?.classList.contains("tile")) return;
+  if (!element?.classList.contains("tile")) {
+    return;
+  }
 
   const { tile } = getTile(element.id);
 
   if (!tile) return;
 
-  // evita repetir mesmo tile
-  if (current.value && current.value.id === tile.id) {
-    return;
-  }
+  const curTile = removeReference(tile);
 
-  current.value = removeReference(tile);
+  const isValid = checkIsValidSelected(curTile);
 
-  const isValid = checkNeighborsValues();
-
-  addOrRemoveToSum(isValid, tile);
-  if (isValid) {
-    if (tile && (!old.value || old.value.id !== tile.id)) {
-      old.value = removeReference(tile);
-    }
-  }
-
-  total.value = sumValues();
+  // BLOQUEIA A CHAIN
+// mesmo tile
+if (isValid === null) {
+  return;
 }
 
+// tile inválido
+if (!isValid) {
+  return;
+}
+
+  addOrRemove(true, curTile);
+
+  if (selectedesToSum.value.length > 1) {
+    total.value = sumValues();
+  }
+}
 function showScoreValue(e) {
   old.value = null;
   positionScore.value = {
@@ -560,16 +559,23 @@ function showScoreValue(e) {
 function endTouch(e) {
   isMove = false;
 
-  mergeTiles();
+  if (selectedesToSum.value.length > 1) mergeTiles();
 
   selectedesToSum.value.forEach((s) => {
     removeMerge(s);
   });
 
+  if (
+    selectedesToSum.value.length > 1 &&
+    total.value &&
+    total.value.value > 2
+  ) {
+    showScoreValue(e);
+  }
   selectedesToSum.value = [];
-
+  selectedes.value = [];
   current.value = null;
-  if (total.value.value > 2) showScoreValue(e);
+  // total.value.value = 0;
 }
 function createRandomTile(row, col) {
   const max = 5;
@@ -583,75 +589,35 @@ function createRandomTile(row, col) {
     mergeStyle: null,
   };
 }
-function applyGravity() {
-  const rows = board.value.length;
-  const cols = board.value[0].length;
 
-  for (let c = 0; c < cols; c++) {
-    let column = [];
+function mergeTiles() {
+  const lastSelectedId =
+    selectedesToSum.value[selectedesToSum.value.length - 1]?.id;
+  const selects = selectedesToSum.value.filter(
+    (sts) => sts.id !== lastSelectedId,
+  );
 
-    // pega tiles válidos
-    for (let r = 0; r < rows; r++) {
-      const tile = board.value[r][c];
-
-      if (tile) {
-        column.push(removeReference(tile));
+  board.value = board.value.map((row, rowIndex) => {
+    let newrow = [...row];
+    const lastTile = row.find((col) => col.id === lastSelectedId);
+    if (lastTile) {
+      lastTile.color = total.value.color;
+      lastTile.value = total.value.value;
+    }
+    newrow = row.filter((col) => !selects.some((o) => o.id === col.id));
+    if (newrow.length < 9) {
+      let j = 9 - newrow.length;
+      let index = newrow.length - 1;
+      for (let i = 0; i < j; i++) {
+        newrow.unshift(generateTile(rowIndex, index));
+        index++;
       }
     }
-
-    // completa topo
-    while (column.length < rows) {
-      column.unshift(createRandomTile(0, c));
-    }
-
-    // recoloca coluna
-    for (let r = 0; r < rows; r++) {
-      board.value[r][c] = column[r]
-        ? {
-            ...removeReference(column[r]),
-            id: `row-${r}-col-${c}`,
-          }
-        : null;
-    }
-  }
-}
-function mergeTiles() {
-  const allSame = selectedesToSum.value.every(
-    (s) => s.value === selectedesToSum.value[0].value,
-  );
-  if (selectedesToSum.value.length <= 1 || !allSame) {
-    return;
-  }
-
-  const last = selectedesToSum.value[selectedesToSum.value.length - 1];
-
-  // SALVA posição antes
-  const { row: lastRow, col: lastCol } = getTile(last.id);
-
-  if (lastRow === null || lastCol === null) {
-    return;
-  }
-
-  const totalTile = sumValues();
-
-  // remove todos
-  selectedesToSum.value.forEach((s) => {
-    const { row, col } = getTile(s.id);
-
-    if (row !== null && col !== null) {
-      board.value[row][col] = null;
-    }
+    return newrow.map((tile, i) => ({
+      ...tile,
+      id: `row-${rowIndex}-col-${i}`,
+    }));
   });
-
-  // coloca resultado
-  board.value[lastRow][lastCol] = {
-    id: last.id,
-    ...removeReference(totalTile),
-    merged: false,
-    mergeStyle: null,
-  };
-
-  applyGravity();
 }
 function active(tile) {
   if (!tile) return false;
@@ -677,6 +643,9 @@ function active(tile) {
   opacity: 0.85;
   user-select: none;
   position: relative;
+  transition: all 0.5s;
+  /* height:calc((100% / 9) - 10px); */
+  width: 100%;
 }
 .tile:hover {
   opacity: 1;
