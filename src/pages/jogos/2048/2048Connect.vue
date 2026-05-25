@@ -8,11 +8,15 @@
       style="max-width: 400px; margin: 0 auto"
     >
       <div
-        class="flex full-width q-pt-sm q-px-sm"
+        class="q-pt-sm q-px-sm"
         style="
+          display: grid;
           height: 50px;
           align-items: center;
           justify-content: space-between;
+          grid-template-columns: 40px 1fr 1fr 20px;
+          width: 90%;
+          padding: 0 10px;
         "
       >
         <q-btn
@@ -68,10 +72,11 @@
           />
 
           <div
+            id="sum-values"
             class="text-purple-3 q-mx-sm text-weight-bolder text-center"
             style="flex: 1"
           >
-            1259852111
+            {{ totalSum.value }}
           </div>
 
           <q-btn
@@ -87,55 +92,131 @@
           color="purple-8"
           round
           dense
+          class="q-ml-md"
           style="width: 20px; height: 20px"
         />
       </div>
-      <div class="flex full-width items-center" style="height: 40px">
+      <div
+        class="flex justify-center items-center"
+        style="height: 40px; width: 90%; margin: 0 auto"
+      >
         <div
-          class="text-weight-bolder text-center q-py-xs text-h4 text-pink-6"
-          style="width: 50%"
+          class="flex full-width justify-center q-mt-sm"
+          style="gap: 10px; width: 50%"
         >
-          {{ totalSum.value }}
-          <!-- <div>888888</div> -->
-        </div>
-        <div class="flex justify-between q-mt-sm" style="gap: 10px; width: 50%">
           <div
-            class="text-weight-bolder text-center text-orange-8"
-            style="height: 15px; font-size: 18px"
-          >
-            {{ POSSIBLE_NUMBERS[0].abv }}
-          </div>
-          <q-linear-progress
-            :value="winRate"
-            class="bg-purple-7"
-            :buffer="buffer"
-            size="20px"
-            style="flex: 1"
-            rounded
+            class="flex justify-center items-center text-center text-orange-8 bg-white"
+            style="
+              height: 30px;
+              width: 70px;
+              border-radius: 5px;
+              font-size: 14px;
+              line-height: 0;
+              padding: 0;
+              font-weight: 900;
+              font-size: 25px;
+              box-shadow: 0 4px 4px rgba(0, 0, 0, 0.25);
+              position: relative;
+            "
           >
             <div
-              class="absolute-center flex flex-center text-white bg-purple-9 q-px-sm q-py-sm"
+              class="absolute"
               style="
-                font-weight: 900;
-                border-radius: 5px;
-                text-shadow: 0 4px 4px 4px rgba(0, 0, 0, 0.25);
-                width: auto;
+                top: -1px;
+                left: -20px;
+                background-color: #f57c00;
+                border-radius: 100%;
               "
             >
-              {{ currentWin }}
+              <q-icon
+                name="keyboard_double_arrow_right"
+                size="md"
+                color="white"
+              />
             </div>
-          </q-linear-progress>
+            {{ POSSIBLE_NUMBERS[0].abv }}
+          </div>
+          <div class="flex" style="position: relative; flex: 1">
+            <div
+              style="
+                width: 100%;
+                height: 10px;
+                position: absolute;
+                top: 50%;
+                transform: translateY(-50%);
+                border-radius: 5px;
+              "
+              class="bg-accent"
+            ></div>
+            <div
+              :style="`
+                width: ${winRate}%;
+                height: 10px;
+                position: absolute;
+                top: 50%;
+                transform: translateY(-50%);
+                border-radius: 5px;
+              `"
+              class="bg-secondary"
+            ></div>
+            <div
+              class="flex justify-center items-center text-center text-primary absolute"
+              :class="`${currentWinNumber?.color}`"
+              :style="`
+                height: 40px;
+                width: 40px;
+                border-radius: 100%;
+                font-size: 14px;
+                line-height: 0;
+                padding: 0;
+                font-weight: 900;
+                font-size: 15px;
+                box-shadow: 0 0 4px 5px rgba(255, 255, 255, 0.25);
+                top: 50%;
+                left:${winRate}% ;
+                transform: translateY(-50%);
+              `"
+            >
+              {{ currentWinNumber?.value }}
+            </div>
+          </div>
           <div
-            class="text-weight-bolder text-center text-orange-8"
-            style="height: 15px; font-size: 18px"
+            class="flex justify-center items-center text-center text-green-8 bg-white"
+            style="
+              height: 30px;
+              width: 70px;
+              border-radius: 5px;
+              font-size: 14px;
+              line-height: 0;
+              padding: 0;
+              font-weight: 900;
+              font-size: 25px;
+              box-shadow: 0 4px 4px rgba(0, 0, 0, 0.25);
+              position: relative;
+            "
           >
+            <div
+              class="absolute"
+              style="
+                top: -1px;
+                right: -20px;
+                background-color: #388e3c;
+                border-radius: 100%;
+              "
+            >
+              <q-icon
+                name="keyboard_double_arrow_left"
+                size="md"
+                color="white"
+              />
+            </div>
             {{ POSSIBLE_NUMBERS[POSSIBLE_NUMBERS.length - 1].abv }}
           </div>
         </div>
       </div>
       <div
         :style="`
-          height: calc(100vh - 300px) px;
+          height: calc(100vh - 140px);
           display: grid;
           grid-template-columns: repeat(${QTD_COL}, 1fr);
           gap:10px
@@ -152,7 +233,11 @@
             z-index: 9999;
             font-size: 30px;
             font-weight: 900;
-            transition: all 0.5s;
+            transition:
+              transform 0.2s ease,
+              opacity 0.2s ease,
+              background-color 0.2s ease,
+              border-color 0.2s ease;
           "
           :style="positionScore"
           class="text-white"
@@ -161,31 +246,46 @@
         </div>
 
         <div
-          v-for="row in board"
-          :key="row"
-          style=""
+          v-for="(row, rowIndex) in board"
+          :key="rowIndex"
           class="column items-center full-width justify-end"
         >
-          <div
-            v-for="col in row.filter(Boolean)"
-            :key="col.id"
-            :id="col.id"
-            class="flex justify-center tile text-pink-9 text-weight-bolder"
-            :class="col.color"
-            :style="{
-              borderStyle: 'solid',
-              borderWidth: '5px',
-              borderColor: active(col) ? 'white' : 'transparent',
-              margin: '6px 0',
-            }"
+          <TransitionGroup
+            name="tile"
+            tag="div"
+            class="column items-center full-width justify-end"
           >
-            {{ col.value }}
             <div
-              class="line bg-white"
-              v-if="col.merged"
-              :style="col.mergeStyle"
-            ></div>
-          </div>
+              v-for="col in row.filter(Boolean)"
+              :key="col.uid"
+              :id="col.id"
+              class="flex justify-center tile text-pink-9 text-weight-bolder"
+              :class="[
+                col.color,
+                {
+                  'tile-upgraded': col.justUpgraded,
+                  'tile-new': col.isNew,
+                },
+              ]"
+              :style="{
+                borderStyle: 'solid',
+                borderWidth: '5px',
+                borderColor: active(col) ? 'white' : 'transparent',
+                boxShadow: active(col)
+                  ? '0 0 10px rgba(255, 255, 255, 0.7), 0 0 20px rgba(255, 255, 255, 0.5), 0 0 30px rgba(255, 255, 255, 0.3)'
+                  : '',
+                margin: '6px 0',
+                transition: '.5s ease-in',
+              }"
+            >
+              {{ col.value }}
+              <div
+                class="line bg-white"
+                v-if="col.merged"
+                :style="col.mergeStyle"
+              ></div>
+            </div>
+          </TransitionGroup>
         </div>
       </div>
       <div
@@ -224,8 +324,17 @@ import {
   generateTile,
 } from "./game-util";
 import { useStorage } from "@vueuse/core";
+import {
+  unlockAudio,
+  playTap,
+  playMerge,
+  playCombo,
+  playInvalid,
+  playWhoosh,
+  playSuccess,
+} from "src/utils/sound-manager";
 
-const board = ref(INITIALS_VALUES);
+const board = useStorage("board", INITIALS_VALUES);
 let isMove = false;
 const tileMoved = ref(null);
 const positionScore = ref({});
@@ -233,7 +342,7 @@ const current = ref(null);
 const old = ref(null);
 const selectedes = ref([]);
 const selectedesToSum = ref([]);
-const total = ref(0);
+const total = useStorage("total", 0);
 const showScore = ref(false);
 const buffer = ref(0.01);
 
@@ -241,10 +350,14 @@ const currentWin = computed(() => {
   const flatBoard = board.value.flat();
   return Math.max(...flatBoard.map((n) => n.value));
 });
-const nextWin = ref(
-  POSSIBLE_NUMBERS.find((n) => n.value > currentWin.value)?.value,
+const nextWin = computed(
+  () => POSSIBLE_NUMBERS.find((n) => n.value > currentWin.value)?.value,
 );
-const maxPossible = ref(Math.max(...POSSIBLE_NUMBERS.map((n) => n.value)));
+
+const currentWinNumber = computed(() =>
+  POSSIBLE_NUMBERS.find((n) => n.value == currentWin.value),
+);
+
 const winRate = computed(() => {
   const positionMaxWin = POSSIBLE_NUMBERS.findIndex(
     (pn) => pn.value === currentWin.value,
@@ -252,11 +365,12 @@ const winRate = computed(() => {
   const positionPossibleMax = POSSIBLE_NUMBERS.length - 1;
 
   const rate = positionMaxWin / positionPossibleMax;
-  return parseFloat(rate.toFixed(2));
+  return parseFloat(rate.toFixed(2)) * 100;
 });
 
 const totalSum = ref({ value: 0 });
 function startTouch(e) {
+  unlockAudio();
   isMove = true;
   const element = document.elementFromPoint(e.clientX, e.clientY);
 
@@ -344,9 +458,9 @@ function checkIsValidSelected(tile) {
   const last = selectedesToSum.value[selectedesToSum.value.length - 1];
 
   // evita repetir o mesmo
- if (last.id === tile.id) {
-  return null;
-}
+  if (last.id === tile.id) {
+    return null;
+  }
 
   const { row, col } = getTile(last.id);
 
@@ -362,6 +476,7 @@ function addOrRemove(isValid, tile) {
 
   // não existe -> adiciona
   if (index === -1 && isValid) {
+    playTap(selectedesToSum.value.length);
     selectedesToSum.value.push(tile);
     changeLinesMerge();
     return;
@@ -489,21 +604,6 @@ function sumValues() {
   return result;
 }
 
-function addOnSelectedes(tile) {
-  const index = selectedes.value.findIndex((s) => s.id === tile.id);
-  if (index < 0) {
-    selectedes.value.push(tile);
-  } else {
-    const lastIndex = selectedes.value.length - 1;
-
-    const penultimateIndex = selectedes.value.length - 2;
-
-    if (index === penultimateIndex) {
-      selectedes.value.splice(lastIndex, 1);
-      return;
-    }
-  }
-}
 function moveTouch(e) {
   if (!isMove) return;
 
@@ -522,15 +622,16 @@ function moveTouch(e) {
   const isValid = checkIsValidSelected(curTile);
 
   // BLOQUEIA A CHAIN
-// mesmo tile
-if (isValid === null) {
-  return;
-}
+  // mesmo tile
+  if (isValid === null) {
+    return;
+  }
 
-// tile inválido
-if (!isValid) {
-  return;
-}
+  // tile inválido
+  if (!isValid) {
+    playInvalid();
+    return;
+  }
 
   addOrRemove(true, curTile);
 
@@ -539,22 +640,27 @@ if (!isValid) {
   }
 }
 function showScoreValue(e) {
-  old.value = null;
-  positionScore.value = {
-    left: e.clientX + "px",
-    top: e.clientY + "px",
-  };
-  showScore.value = true;
-  setTimeout(() => {
-    positionScore.value.top = "50px";
-    positionScore.value.left = "50%";
-    positionScore.value["transform"] = "translateX(-50%)";
+  const elSumValues = document.getElementById("sum-values");
+  if (elSumValues) {
+    old.value = null;
+    positionScore.value = {
+      left: e.clientX + "px",
+      top: e.clientY + "px",
+    };
+    showScore.value = true;
+
+    const { x, width, y, height } = elSumValues.getBoundingClientRect();
     setTimeout(() => {
-      showScore.value = false;
-      totalSum.value.value += total.value.value;
-      totalSum.value.color = total.value.color;
-    }, 500);
-  }, 100);
+      positionScore.value.top = y + height / 2 + "px";
+      positionScore.value.left = x + width / 2 + "px";
+      positionScore.value["transform"] = "translate(-50%, -50%)";
+      setTimeout(() => {
+        showScore.value = false;
+        totalSum.value.value += total.value.value;
+        totalSum.value.color = total.value.color;
+      }, 500);
+    }, 100);
+  }
 }
 function endTouch(e) {
   isMove = false;
@@ -603,6 +709,18 @@ function mergeTiles() {
     if (lastTile) {
       lastTile.color = total.value.color;
       lastTile.value = total.value.value;
+      lastTile.justUpgraded = true;
+      playMerge(total.value.value);
+      if (selectedesToSum.value.length >= 5) {
+        playCombo(selectedesToSum.value.length);
+      }
+      if (total.value.value >= currentWin) {
+        playSuccess();
+      }
+      navigator.vibrate?.([10, 20, 10]);
+      setTimeout(() => {
+        lastTile.justUpgraded = false;
+      }, 350);
     }
     newrow = row.filter((col) => !selects.some((o) => o.id === col.id));
     if (newrow.length < 9) {
@@ -652,5 +770,108 @@ function active(tile) {
 }
 .line {
   position: absolute;
+}
+.tile-enter-active {
+  transition:
+    transform 0.25s ease,
+    opacity 0.25s ease;
+}
+
+.tile-leave-active {
+  transition:
+    transform 0.2s ease,
+    opacity 0.2s ease;
+
+  position: absolute;
+}
+
+.tile-move {
+  transition: transform 0.25s ease;
+}
+
+.tile-enter-from {
+  opacity: 0;
+  transform: scale(0.3);
+}
+
+.tile-enter-to {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.tile-leave-from {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.tile-leave-to {
+  opacity: 0;
+  transform: scale(0);
+}
+.tile-move {
+  transition:
+    transform 0.2s ease,
+    opacity 0.2s ease;
+}
+.tile-enter-active {
+  transition: all 0.2s ease;
+}
+
+.tile-enter-from {
+  opacity: 0;
+  transform: scale(0);
+}
+.tile-upgraded {
+  animation: tileUpgrade 0.35s ease;
+  z-index: 20;
+}
+
+@keyframes tileUpgrade {
+  0% {
+    transform: scale(1);
+    filter: brightness(1);
+  }
+
+  25% {
+    transform: scale(1.25);
+    filter: brightness(1.4);
+    box-shadow:
+      0 0 10px rgba(255, 255, 255, 0.7),
+      0 0 20px rgba(255, 255, 255, 0.5),
+      0 0 30px rgba(255, 255, 255, 0.3);
+  }
+
+  50% {
+    transform: scale(0.92);
+    filter: brightness(1.2);
+  }
+
+  75% {
+    transform: scale(1.08);
+  }
+
+  100% {
+    transform: scale(1);
+    filter: brightness(1);
+  }
+}
+.tile-new {
+  animation: tileNew 0.25s ease;
+}
+
+@keyframes tileNew {
+  0% {
+    transform: scale(0);
+    opacity: 0;
+  }
+
+  70% {
+    transform: scale(1.12);
+  }
+
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
 }
 </style>

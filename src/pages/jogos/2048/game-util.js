@@ -91,6 +91,7 @@ function mountInitialValues() {
     for (let r = 0; r < QTD_ROW; r++) {
       const tile = roundVal(0, 5);
       board[c].push({
+        uid: crypto.randomUUID(),
         id: `row-${r}-col-${c}`,
         ...tile,
       });
@@ -102,8 +103,16 @@ function mountInitialValues() {
 
 export function generateTile(r, c) {
   const tile = roundVal(0, 5);
-  return {
+  const generated = {
+    uid: crypto.randomUUID(),
     id: `row-${r}-col-${c}`,
     ...tile,
+    isNew: true,
   };
+
+  setTimeout(() => {
+    generated.isNew = false;
+  }, 250);
+
+  return generated;
 }
